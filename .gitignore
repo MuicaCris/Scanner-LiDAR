@@ -1,0 +1,25 @@
+# This repo intentionally contains ONLY source code (C# scripts, shader, compute shader).
+# Everything else (Unity project files, 3D models, textures, materials, scenes, prefabs,
+# docs, presentation, etc.) is kept on the local machine only.
+
+# Ignore everything by default
+/*
+!/.gitignore
+!/Assets/
+
+# Inside Assets, only allow the code folders
+/Assets/*
+!/Assets/Scripts/
+!/Assets/Shaders/
+!/Assets/ComputeShaders/
+
+# Inside Shaders, only allow the actual shader source
+/Assets/Shaders/*
+!/Assets/Shaders/PointCloud.shader
+
+# Inside ComputeShaders, only allow the actual compute shader source
+/Assets/ComputeShaders/*
+!/Assets/ComputeShaders/LiDARRaycast.compute
+
+# No .meta files anywhere (this is not meant to be an openable Unity project)
+*.meta

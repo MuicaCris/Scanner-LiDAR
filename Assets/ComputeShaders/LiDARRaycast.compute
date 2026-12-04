@@ -1,0 +1,106 @@
+#pragma kernel CSRaycast
+
+struct Triangle
+{
+    float3 v0;
+    float pad0;
+    float3 v1;
+    float pad1;
+    float3 v2;
+    float pad2;
+    float3 normal;
+    int materialIndex;
+};
+
+struct RayHit
+{
+    float3 position;
+    float3 normal;
+    float distance;
+    int didHit;
+};
+
+StructuredBuffer<float3> _RayDirections;
+RWStructuredBuffer<RayHit> _RayHits;
+StructuredBuffer<Triangle> _Triangles;
+
+float3 _RayOrigin;
+float _MaxDistance;
+int _RayCount;
+int _TriangleCount;
+
+#define EPSILON 1e-6
+
+bool MollerTrumbore(float3 origin, float3 direction, Triangle tri, out float t, out float3 hitNormal)
+{
+    t = 0;
+    hitNormal = float3(0, 0, 0);
+
+    float3 e1 = tri.v1 - tri.v0;
+    float3 e2 = tri.v2 - tri.v0;
+
+    float3 h = cross(direction, e2);
+    float a = dot(e1, h);
+
+    if (abs(a) < EPSILON)
+        return false;
+
+    float f = 1.0 / a;
+    float3 s = origin - tri.v0;
+    float u = f * dot(s, h);
+
+    if (u < 0.0 || u > 1.0)
+        return false;
+
+    float3 q = cross(s, e1);
+    float v = f * dot(direction, q);
+
+    if (v < 0.0 || u + v > 1.0)
+        return false;
+
+    t = f * dot(e2, q);
+
+    if (t < EPSILON)
+        return false;
+
+    hitNormal = tri.normal;
+    return true;
+}
+
+[numthreads(64, 1, 1)]
+void CSRaycast(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= (uint)_RayCount)
+        return;
+
+    float3 origin = _RayOrigin;
+    float3 direction = normalize(_RayDirections[id.x]);
+
+    RayHit bestResult;
+    bestResult.position = float3(0, 0, 0);
+    bestResult.normal = float3(0, 0, 0);
+    bestResult.distance = _MaxDistance;
+    bestResult.didHit = 0;
+
+    float closestT = _MaxDistance;
+
+    for (int i = 0; i < _TriangleCount; i++)
+    {
+        float t;
+        float3 hitNormal;
+
+        if (MollerTrumbore(origin, direction, _Triangles[i], t, hitNormal))
+        {
+            if (t < closestT)
+            {
+                closestT = t;
+                bestResult.position = origin + direction * t;
+                bestResult.normal = hitNormal;
+                bestResult.distance = t;
+                bestResult.didHit = 1;
+            }
+        }
+    }
+
+    _RayHits[id.x] = bestResult;
+}
