@@ -2,7 +2,7 @@
 
 A real-time virtual LiDAR sensor in Unity, used to drive cars through a 3D city. B.Sc. thesis project.
 
-[https://youtu.be/Is6zfoQXKys]
+[![Watch the demo](https://img.youtube.com/vi/Is6zfoQXKys/hqdefault.jpg)](https://youtu.be/Is6zfoQXKys)
 
 ## What it does
 
